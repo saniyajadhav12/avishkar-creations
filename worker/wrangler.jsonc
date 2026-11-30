@@ -11,7 +11,10 @@
     // Public by design: access is enforced by Supabase Auth + RLS, not by hiding these
     "SUPABASE_URL": "https://dbzvqwjcheqalubengwu.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_aV092XdQU3u1XwOyLPpx8g_QVRowi86",
-    "ALLOWED_ORIGINS": "https://avishkar-creations.pages.dev,http://localhost:3000"
+    "ALLOWED_ORIGINS": "https://avishkar-creations.pages.dev,http://localhost:3000",
+    // Business inbox for enquiry alerts (already public on the privacy page) and the live site address
+    "ALERT_EMAIL": "avishkarcreations.site@gmail.com",
+    "SITE_URL": "https://avishkar-creations.pages.dev"
   }
   // Secret (set with `npx wrangler secret put DEPLOY_HOOK_URL`, never committed): DEPLOY_HOOK_URL
 }
