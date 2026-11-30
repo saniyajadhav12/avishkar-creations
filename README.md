@@ -66,6 +66,8 @@ flowchart LR
   W -->|verify token + is_admin| DB
   W -->|secret deploy hook| B
   W -.->|keep-alive query| DB
+  DB -.->|new enquiry webhook| W
+  W -->|enquiry alert email| RS[Resend<br/>business inbox]
 
   B -->|read catalog, download photos| DB
   B --> ST
@@ -111,7 +113,7 @@ flowchart LR
 **Admin (phone-first)**
 - Products: add, edit, hide, mark sold out or featured, with photo upload, reordering, and descriptions
 - Categories, colours (with swatches), and materials
-- Exhibitions and contact-form enquiries (reply on WhatsApp in one tap)
+- Exhibitions and contact-form enquiries (reply on WhatsApp in one tap), with an email alert for every new enquiry
 - Settings, a Publish button, and secure password reset with single-use, 1-hour links
 
 ---
@@ -163,7 +165,7 @@ avishkar-creations/
    npm run dev
    ```
    Product photos are downloaded and optimised automatically before the dev server starts.
-4. **Worker (optional):** in `worker/`, run `npm install`, set `DEPLOY_HOOK_URL` and `SUPABASE_SECRET_KEY` with `npx wrangler secret put`, then `npm run deploy`.
+4. **Worker (optional):** in `worker/`, run `npm install`, set the secrets `DEPLOY_HOOK_URL`, `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, and `ENQUIRY_WEBHOOK_SECRET` with `npx wrangler secret put`, then `npm run deploy`. For enquiry alerts, create a Supabase database webhook on `INSERT` into `enquiries` that POSTs to `/enquiry-alert` with an `x-webhook-secret` header matching `ENQUIRY_WEBHOOK_SECRET` (configured in the dashboard, since it contains the secret).
 
 ---
 

@@ -85,7 +85,7 @@ export default function AdminEnquiriesPage() {
               <button
                 type="button"
                 onClick={() => remove(enquiry)}
-                className="ml-auto inline-flex min-h-11 items-center rounded-full px-4 text-sm text-badge hover:underline"
+                className="ml-auto inline-flex min-h-11 items-center rounded-full border border-badge/60 px-4 text-sm text-badge hover:border-badge hover:bg-badge/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-line"
               >
                 Delete
               </button>
