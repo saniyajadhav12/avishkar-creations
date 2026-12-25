@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { errorClass, inputClass } from "@/components/admin/form-styles";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { errorClass, inputClass, successClass } from "@/components/admin/form-styles";
 import { ToggleSwitch } from "@/components/admin/toggle-switch";
 import { buttonStyles } from "@/components/button-styles";
 import {
@@ -36,7 +37,33 @@ function Badge({ children, tone = "muted" }: { children: string; tone?: "muted" 
   return <span className={`rounded-full px-2.5 py-0.5 text-xs ${tones[tone]}`}>{children}</span>;
 }
 
-export default function AdminProductsPage() {
+/** Confirmation after adding or editing a product (passed in the URL by the product form) */
+function SavedBanner() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const added = searchParams.get("added");
+  const saved = searchParams.get("saved");
+  if (!added && !saved) return null;
+
+  const message = added
+    ? `“${added}” was added. Tap Publish changes on the Dashboard when you're ready for it to go live.`
+    : `Changes to “${saved}” were saved. Tap Publish changes on the Dashboard to update the live site.`;
+
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4">
+      <p className={successClass}>{message}</p>
+      <button
+        type="button"
+        onClick={() => router.replace("/admin/products")}
+        className="inline-flex min-h-11 items-center rounded-full px-3 text-sm text-fg-muted underline-offset-4 hover:underline"
+      >
+        Dismiss
+      </button>
+    </div>
+  );
+}
+
+function ProductsList() {
   const [products, setProducts] = useState<AdminProductSummary[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [toggleError, setToggleError] = useState("");
@@ -76,6 +103,10 @@ export default function AdminProductsPage() {
           + Add product
         </Link>
       </div>
+
+      <Suspense fallback={null}>
+        <SavedBanner />
+      </Suspense>
 
       <p className="rounded-xl border border-border bg-surface-raised p-4 text-sm text-fg-muted">
         Changes appear on the live website after you tap <strong className="text-fg">Publish changes</strong> on the
@@ -154,4 +185,8 @@ export default function AdminProductsPage() {
       </ul>
     </div>
   );
+}
+
+export default function AdminProductsPage() {
+  return <ProductsList />;
 }

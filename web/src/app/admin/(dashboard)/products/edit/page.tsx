@@ -14,10 +14,16 @@ type LoadState =
   | { status: "not-found" }
   | { status: "error" };
 
+function photoErrorNotice(count: number): string {
+  if (count <= 0) return "";
+  const photos = count === 1 ? "1 photo" : `${count} photos`;
+  return `The product was saved, but ${photos} couldn't be uploaded. Please add the missing photos again below.`;
+}
+
 function EditProduct() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  const justCreated = searchParams.get("created") === "1";
+  const notice = photoErrorNotice(Number(searchParams.get("photoErrors") ?? 0));
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   useEffect(() => {
@@ -44,8 +50,13 @@ function EditProduct() {
 
   return (
     <div className="flex flex-col gap-6">
+      {notice && (
+        <p role="alert" className={errorClass}>
+          {notice}
+        </p>
+      )}
       <ProductPhotos productId={state.product.id} productName={state.product.name} />
-      <ProductForm key={state.product.id} product={state.product} justCreated={justCreated} />
+      <ProductForm key={state.product.id} product={state.product} />
     </div>
   );
 }

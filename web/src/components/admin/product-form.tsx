@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { cardClass, errorClass, inputClass, labelClass, successClass } from "@/components/admin/form-styles";
+import { cardClass, errorClass, inputClass, labelClass } from "@/components/admin/form-styles";
+import { PendingPhotos, type PendingPhoto } from "@/components/admin/pending-photos";
 import { ToggleSwitch } from "@/components/admin/toggle-switch";
 import { buttonStyles } from "@/components/button-styles";
+import { uploadProductImage } from "@/lib/admin/product-images";
 import { productFormSchema, type ProductFormField } from "@/lib/admin/product-schema";
 import {
   deleteProduct,
@@ -18,8 +20,8 @@ import { slugify } from "@/lib/slug";
 
 type ProductFormProps = {
   product?: AdminProductDetail;
-  /** Shows a confirmation right after a new product was created */
-  justCreated?: boolean;
+  /** A message to show above the form, e.g. photos that didn't upload when the product was created */
+  notice?: string;
 };
 
 const fieldOrder: ProductFormField[] = ["name", "slug", "price", "description"];
@@ -39,11 +41,18 @@ function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
 }
 
-export function ProductForm({ product, justCreated = false }: ProductFormProps) {
+/**
+ * Add or edit a product. When adding, photos come first and are uploaded together with the
+ * details when "Save product" is tapped. When editing, photos are managed above this form and
+ * save instantly. Either way, saving returns to the products list with a confirmation.
+ */
+export function ProductForm({ product, notice = "" }: ProductFormProps) {
   const router = useRouter();
+  const isNew = !product;
   const [options, setOptions] = useState<ProductOptions | null>(null);
   const [optionsError, setOptionsError] = useState("");
 
+  const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
   const [name, setName] = useState(product?.name ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(Boolean(product));
@@ -58,9 +67,9 @@ export function ProductForm({ product, justCreated = false }: ProductFormProps) 
 
   const [errors, setErrors] = useState<Partial<Record<ProductFormField, string>>>({});
   const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState("");
-  const [savedMessage, setSavedMessage] = useState(justCreated ? "Product created. Add its photos above." : "");
 
   useEffect(() => {
     loadProductOptions()
@@ -76,7 +85,6 @@ export function ProductForm({ product, justCreated = false }: ProductFormProps) 
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSavedMessage("");
     setFormError("");
 
     const parsed = productFormSchema.safeParse({ name, slug, description, price });
@@ -94,6 +102,7 @@ export function ProductForm({ product, justCreated = false }: ProductFormProps) 
 
     setErrors({});
     setSaving(true);
+    setProgress("Saving details…");
     try {
       const result = await saveProduct(
         {
@@ -111,20 +120,35 @@ export function ProductForm({ product, justCreated = false }: ProductFormProps) 
         product?.id,
       );
 
-      if (!product) {
-        router.replace(`/admin/products/edit?id=${result.id}&created=1`);
+      if (isNew) {
+        // The product exists now, so its photos can be uploaded (in the chosen order)
+        let failed = 0;
+        for (const [index, photo] of pendingPhotos.entries()) {
+          setProgress(`Uploading photo ${index + 1} of ${pendingPhotos.length}…`);
+          try {
+            await uploadProductImage(result.id, photo.file, photo.altText.trim() || parsed.data.name, index);
+          } catch {
+            failed += 1;
+          }
+        }
+        if (failed > 0) {
+          // The product is saved; open it so the missing photos can be added again
+          router.replace(`/admin/products/edit?id=${result.id}&photoErrors=${failed}`);
+          return;
+        }
+        router.push(`/admin/products?added=${encodeURIComponent(parsed.data.name)}`);
         return;
       }
-      setSlug(result.slug);
-      setSavedMessage("Saved. Tap “Publish changes” on the Dashboard to update the live site.");
+
+      router.push(`/admin/products?saved=${encodeURIComponent(parsed.data.name)}`);
     } catch (error) {
       if (isUniqueViolation(error)) {
         setErrors({ slug: "That web address is already used by another product." });
       } else {
         setFormError("Couldn't save. Check your internet connection and try again.");
       }
-    } finally {
       setSaving(false);
+      setProgress("");
     }
   }
 
@@ -161,11 +185,13 @@ export function ProductForm({ product, justCreated = false }: ProductFormProps) 
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
-      {savedMessage && (
-        <p role="status" className={successClass}>
-          {savedMessage}
+      {notice && (
+        <p role="alert" className={errorClass}>
+          {notice}
         </p>
       )}
+
+      {isNew && <PendingPhotos photos={pendingPhotos} onChange={setPendingPhotos} disabled={saving} />}
 
       <section className={`${cardClass} flex flex-col gap-5`}>
         <h2 className="text-2xl">Details</h2>
@@ -317,19 +343,20 @@ export function ProductForm({ product, justCreated = false }: ProductFormProps) 
         <ToggleSwitch label="Sold out" checked={isSoldOut} onChange={setIsSoldOut} />
       </section>
 
-      {!product && (
-        <p className="text-sm text-fg-muted">You can add photos after saving the product for the first time.</p>
-      )}
-
       {formError && (
         <p role="alert" className={errorClass}>
           {formError}
         </p>
       )}
+      {saving && progress && (
+        <p role="status" className="text-sm text-fg-muted">
+          {progress}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={saving || deleting} className={`${buttonStyles.primary} disabled:opacity-60`}>
-          {saving ? "Saving…" : product ? "Save changes" : "Save product"}
+          {saving ? "Saving…" : isNew ? "Save product" : "Save changes"}
         </button>
         <Link href="/admin/products" className={buttonStyles.secondary}>
           Back to products
