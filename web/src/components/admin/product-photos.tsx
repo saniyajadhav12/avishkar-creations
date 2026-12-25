@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
 import { cardClass, errorClass, inputClass } from "@/components/admin/form-styles";
+import { PhotoViewer } from "@/components/admin/photo-viewer";
 import { buttonStyles } from "@/components/button-styles";
 import {
   deleteProductImage,
@@ -17,9 +18,10 @@ type ProductPhotosProps = {
   productName: string;
 };
 
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-line";
+export const photoFocusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-line";
 
-function SmallButton({
+/** Round icon button used for moving photos (shared with the new-product photo picker) */
+export function SmallButton({
   label,
   onClick,
   disabled,
@@ -37,7 +39,7 @@ function SmallButton({
       title={label}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex size-11 items-center justify-center rounded-full border border-fg/20 text-lg hover:border-primary disabled:opacity-40 ${focusRing}`}
+      className={`inline-flex size-11 items-center justify-center rounded-full border border-fg/20 text-lg hover:border-primary disabled:opacity-40 ${photoFocusRing}`}
     >
       {children}
     </button>
@@ -45,14 +47,15 @@ function SmallButton({
 }
 
 /**
- * Photos for one product: upload (camera or gallery), reorder, describe, and delete.
- * The first photo is the main one on the shop and product pages.
+ * Photos for an existing product: upload (camera or gallery), view full size, reorder, describe, and delete.
+ * Changes save immediately. The first photo is the main one on the shop and product pages.
  */
 export function ProductPhotos({ productId, productName }: ProductPhotosProps) {
   const [images, setImages] = useState<AdminProductImage[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   useEffect(() => {
     listProductImages(productId)
@@ -145,7 +148,8 @@ export function ProductPhotos({ productId, productName }: ProductPhotosProps) {
       <div className="flex flex-col gap-1">
         <h2 className="text-2xl">Photos</h2>
         <p className="text-sm text-fg-muted">
-          The first photo is the main one in the shop. Photos are made smaller before uploading, to save mobile data.
+          The first photo is the main one in the shop. Tap a photo to see it full size. Photo changes save straight
+          away.
         </p>
       </div>
 
@@ -162,10 +166,17 @@ export function ProductPhotos({ productId, productName }: ProductPhotosProps) {
           {images.map((image, index) => (
             <li key={image.id} className="flex flex-col gap-2">
               <div className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element -- admin preview straight from Supabase Storage */}
-                <img src={image.url} alt={image.altText} className="aspect-square w-full rounded-xl object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setViewerIndex(index)}
+                  aria-label={`View photo ${index + 1} full size`}
+                  className={`block w-full rounded-xl ${photoFocusRing}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- admin preview straight from Supabase Storage */}
+                  <img src={image.url} alt="" className="aspect-square w-full rounded-xl object-cover" />
+                </button>
                 {index === 0 && (
-                  <span className="absolute top-2 left-2 rounded-full bg-primary px-2.5 py-0.5 text-xs text-on-primary">
+                  <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-primary px-2.5 py-0.5 text-xs text-on-primary">
                     Main photo
                   </span>
                 )}
@@ -189,7 +200,7 @@ export function ProductPhotos({ productId, productName }: ProductPhotosProps) {
                   type="button"
                   onClick={() => remove(image, index + 1)}
                   disabled={disabled}
-                  className={`ml-auto inline-flex min-h-11 items-center rounded-full px-3 text-sm text-badge hover:underline disabled:opacity-40 ${focusRing}`}
+                  className={`ml-auto inline-flex min-h-11 items-center rounded-full px-3 text-sm text-badge hover:underline disabled:opacity-40 ${photoFocusRing}`}
                 >
                   Delete
                 </button>
@@ -232,6 +243,12 @@ export function ProductPhotos({ productId, productName }: ProductPhotosProps) {
         + Add photos
       </label>
       <p className="-mt-2 text-xs text-fg-muted">On your phone, you can take a new photo or choose from your gallery.</p>
+
+      <PhotoViewer
+        photos={(images ?? []).map((image, index) => ({ src: image.url, alt: image.altText || `Photo ${index + 1}` }))}
+        index={viewerIndex}
+        onIndexChange={setViewerIndex}
+      />
     </section>
   );
 }
