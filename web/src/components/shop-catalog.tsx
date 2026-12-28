@@ -1,5 +1,7 @@
 "use client";
 
+import { swatchStyle } from "@/lib/colors";
+
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { buttonStyles } from "@/components/button-styles";
@@ -92,7 +94,7 @@ function FilterGroups({
               <span
                 aria-hidden="true"
                 className="size-4 rounded-full border border-border"
-                style={{ backgroundColor: color.hex }}
+                style={swatchStyle(color)}
               />
               <span>{color.name}</span>
               <span className="ml-auto text-xs text-fg-muted">{color.count}</span>

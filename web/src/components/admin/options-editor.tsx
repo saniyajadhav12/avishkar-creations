@@ -1,5 +1,7 @@
 "use client";
 
+import { isMulticolour, swatchStyle } from "@/lib/colors";
+
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { cardClass, errorClass, inputClass, labelClass } from "@/components/admin/form-styles";
 import { buttonStyles } from "@/components/button-styles";
@@ -195,7 +197,15 @@ export function OptionsEditor({ table, title, description, itemLabel, withColour
         <ul className="flex flex-col gap-3">
           {options.map((option, index) => (
             <li key={option.id} className="flex flex-wrap items-center gap-2 border-b border-border pb-3 last:border-b-0">
-              {withColour && option.hex && (
+              {withColour && option.hex && isMulticolour(option.name) && (
+                <span
+                  aria-hidden="true"
+                  title="Shown as a rainbow"
+                  className="size-11 shrink-0 rounded-full border border-border"
+                  style={swatchStyle({ name: option.name, hex: option.hex })}
+                />
+              )}
+              {withColour && option.hex && !isMulticolour(option.name) && (
                 <input
                   type="color"
                   aria-label={`Swatch colour for ${option.name}`}

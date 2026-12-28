@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { swatchStyle } from "@/lib/colors";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/product-card";
@@ -168,7 +169,7 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
                           <span
                             aria-hidden="true"
                             className="size-3.5 rounded-full border border-border"
-                            style={{ backgroundColor: color.hex }}
+                            style={swatchStyle(color)}
                           />
                           {color.name}
                         </Link>
