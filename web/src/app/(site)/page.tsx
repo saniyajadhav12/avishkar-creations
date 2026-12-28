@@ -7,8 +7,8 @@ import { ProductCard } from "@/components/product-card";
 import { ProductImage } from "@/components/product-image";
 import { Reveal } from "@/components/reveal";
 import { SectionHeading } from "@/components/section-heading";
+import { UpcomingExhibitions } from "@/components/upcoming-exhibitions";
 import { getCategories, getProducts, getUpcomingExhibitions } from "@/lib/catalog";
-import { formatDateRange } from "@/lib/format";
 import { contactLink, generalEnquiryMessage, site } from "@/lib/site";
 
 const container = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8";
@@ -214,33 +214,7 @@ export default async function HomePage() {
               description="See and try on pieces at our next exhibition."
             />
           </Reveal>
-          {exhibitions.length > 0 ? (
-            <ul className="mx-auto mt-14 grid max-w-4xl grid-cols-1 gap-6 sm:grid-cols-2">
-              {exhibitions.map((exhibition, index) => (
-                <li key={exhibition.id}>
-                  <Reveal delay={index * 0.08} className="flex h-full flex-col gap-2 rounded-2xl border border-border bg-surface p-6">
-                    <p className="text-xs font-medium tracking-[0.2em] text-accent uppercase">
-                      {formatDateRange(exhibition.start_date, exhibition.end_date)}
-                    </p>
-                    <h3 className="font-display text-2xl">{exhibition.title}</h3>
-                    <p className="text-fg-muted">
-                      {exhibition.venue}, {exhibition.city}
-                    </p>
-                    {exhibition.notes && <p className="text-sm text-fg-muted">{exhibition.notes}</p>}
-                  </Reveal>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Reveal className="mx-auto mt-10 flex max-w-md flex-col items-center gap-6 text-center">
-              <p className="text-fg-muted">
-                No exhibitions are scheduled right now. Follow us on Instagram to hear about the next one.
-              </p>
-              <a href={site.instagramUrl} target="_blank" rel="noopener noreferrer" className={buttonStyles.secondary}>
-                <CameraIcon />@{site.instagramHandle}
-              </a>
-            </Reveal>
-          )}
+          <UpcomingExhibitions variant="home" exhibitions={exhibitions} />
         </div>
       </section>
 

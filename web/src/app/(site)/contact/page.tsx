@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { ContactForm } from "@/components/contact-form";
 import { CameraIcon, ChatIcon } from "@/components/icons";
 import { SectionHeading } from "@/components/section-heading";
+import { UpcomingExhibitions } from "@/components/upcoming-exhibitions";
 import { getUpcomingExhibitions } from "@/lib/catalog";
-import { formatDateRange } from "@/lib/format";
 import { contactLink, generalEnquiryMessage, site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -14,11 +14,6 @@ export const metadata: Metadata = {
 const cardClass = "flex items-start gap-4 rounded-2xl border border-border p-5";
 const linkClass =
   "font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-line";
-
-/** Opens Google Maps searching for the venue (public exhibition venues only, never her home) */
-function directionsUrl(venue: string, city: string): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue}, ${city}`)}`;
-}
 
 export default async function ContactPage() {
   const contact = contactLink(generalEnquiryMessage);
@@ -69,38 +64,7 @@ export default async function ContactPage() {
           <h2 id="exhibitions-heading" className="text-3xl">
             Upcoming exhibitions
           </h2>
-          {exhibitions.length > 0 ? (
-            <ul className="flex flex-col gap-4">
-              {exhibitions.map((exhibition) => (
-                <li key={exhibition.id} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface-raised p-5">
-                  <p className="text-xs font-medium tracking-[0.2em] text-accent uppercase">
-                    {formatDateRange(exhibition.start_date, exhibition.end_date)}
-                  </p>
-                  <h3 className="font-display text-2xl">{exhibition.title}</h3>
-                  <p className="text-fg-muted">
-                    {exhibition.venue}, {exhibition.city}
-                  </p>
-                  {exhibition.notes && <p className="whitespace-pre-line text-sm text-fg-muted">{exhibition.notes}</p>}
-                  <a
-                    href={directionsUrl(exhibition.venue, exhibition.city)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`${linkClass} self-start text-sm`}
-                  >
-                    Get directions
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-fg-muted">
-              No exhibitions are scheduled right now. Follow{" "}
-              <a href={site.instagramUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                @{site.instagramHandle}
-              </a>{" "}
-              to hear about the next one.
-            </p>
-          )}
+          <UpcomingExhibitions variant="contact" exhibitions={exhibitions} />
         </section>
       </div>
 
