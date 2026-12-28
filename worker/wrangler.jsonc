@@ -5,7 +5,7 @@
   "compatibility_date": "2026-06-01",
   "triggers": {
     // Keep-alive twice a day (UTC): 03:00 and 15:00 = 8:30 AM and 8:30 PM India time
-    "crons": ["0 3 * * *", "0 15 * * *"]
+    "crons": ["0 3 * * *", "0 15 * * *", "35 18 * * *"]
   },
   "vars": {
     // Public by design: access is enforced by Supabase Auth + RLS, not by hiding these

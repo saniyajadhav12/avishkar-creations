@@ -293,6 +293,15 @@ async function keepAlive(env: Env): Promise<void> {
   console.log("Keep-alive: Supabase responded OK");
 }
 
+// 18:35 UTC is 00:05 in India: a nightly rebuild so finished exhibitions drop off the site automatically
+const DAILY_REBUILD_CRON = "35 18 * * *";
+
+async function dailyRebuild(env: Env): Promise<void> {
+  const hook = await fetch(env.DEPLOY_HOOK_URL, { method: "POST" });
+  if (!hook.ok) throw new Error(`Daily rebuild failed with HTTP ${hook.status}`);
+  console.log("Daily rebuild started");
+}
+
 const browserRoutes: Record<string, { method: string; handler: typeof handlePublish }> = {
   "/publish": { method: "POST", handler: handlePublish },
   "/account": { method: "DELETE", handler: handleDeleteAccount },
@@ -318,7 +327,7 @@ export default {
     return route.handler(request, env, cors);
   },
 
-  async scheduled(_controller, env, ctx): Promise<void> {
-    ctx.waitUntil(keepAlive(env));
+  async scheduled(controller, env, ctx): Promise<void> {
+    ctx.waitUntil(controller.cron === DAILY_REBUILD_CRON ? dailyRebuild(env) : keepAlive(env));
   },
 } satisfies ExportedHandler<Env>;
