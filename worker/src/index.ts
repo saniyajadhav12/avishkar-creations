@@ -299,6 +299,19 @@ const DAILY_REBUILD_CRON = "35 18 * * *";
 async function dailyRebuild(env: Env): Promise<void> {
   const hook = await fetch(env.DEPLOY_HOOK_URL, { method: "POST" });
   if (!hook.ok) throw new Error(`Daily rebuild failed with HTTP ${hook.status}`);
+
+  // Everything saved is now going live, so clear the admin's "waiting to be published" list
+  const marked = await fetch(`${env.SUPABASE_URL}/rest/v1/change_log?published_at=is.null`, {
+    method: "PATCH",
+    headers: {
+      apikey: env.SUPABASE_SECRET_KEY,
+      Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify({ published_at: new Date().toISOString() }),
+  });
+  if (!marked.ok) console.error(`Marking changes as published failed with HTTP ${marked.status}`);
   console.log("Daily rebuild started");
 }
 
