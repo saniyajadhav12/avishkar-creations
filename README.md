@@ -41,7 +41,7 @@ flowchart LR
 
   subgraph Cloudflare
     P[Pages<br/>static HTML + WebP images]
-    W[Worker<br/>POST /publish · DELETE /account<br/>keep-alive + nightly rebuild crons]
+    W[Worker<br/>POST /publish · DELETE /account<br/>twice-daily keep-alive cron]
     B[Pages build<br/>Next.js static export + sharp]
   end
 
