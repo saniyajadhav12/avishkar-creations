@@ -1,5 +1,7 @@
 "use client";
 
+import { swatchStyle } from "@/lib/colors";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -304,7 +306,7 @@ export function ProductForm({ product, notice = "" }: ProductFormProps) {
                       <span
                         aria-hidden="true"
                         className="size-4 rounded-full border border-border"
-                        style={{ backgroundColor: color.hex }}
+                        style={swatchStyle(color)}
                       />
                       {color.name}
                     </button>

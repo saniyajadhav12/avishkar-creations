@@ -9,12 +9,19 @@ const PUBLISH_URL = process.env.NEXT_PUBLIC_PUBLISH_URL;
 
 // After a successful publish, the button rests briefly so repeated taps don't start several builds
 const COOLDOWN_MS = 60_000;
+// Builds usually take about 2 minutes; after 3, the message says the changes should be live
+const LIVE_AFTER_MS = 180_000;
 
 type State =
   | { status: "idle" }
   | { status: "publishing" }
   | { status: "started"; at: Date }
+  | { status: "live"; at: Date }
   | { status: "error"; message: string };
+
+function timeOf(date: Date): string {
+  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
 
 /**
  * Sends the admin's login token to the publish Worker, which checks it with Supabase and then
@@ -29,6 +36,14 @@ export function PublishButton() {
     const timer = setTimeout(() => setCoolingDown(false), COOLDOWN_MS);
     return () => clearTimeout(timer);
   }, [coolingDown]);
+
+  // A few minutes after publishing, update the message so an open tab never shows a stale "in 2 minutes"
+  useEffect(() => {
+    if (state.status !== "started") return;
+    const { at } = state;
+    const timer = setTimeout(() => setState({ status: "live", at }), LIVE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [state]);
 
   async function publish() {
     if (!PUBLISH_URL) return;
@@ -83,8 +98,12 @@ export function PublishButton() {
 
       {state.status === "started" && (
         <p role="status" className={successClass}>
-          Build started at {state.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Your changes
-          will be live in about 2 minutes.
+          Build started at {timeOf(state.at)}. Your changes will be live in about 2 minutes.
+        </p>
+      )}
+      {state.status === "live" && (
+        <p role="status" className={successClass}>
+          Published at {timeOf(state.at)}. Your changes should now be live.
         </p>
       )}
       {state.status === "error" && (
