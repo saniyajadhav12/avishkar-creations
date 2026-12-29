@@ -68,6 +68,7 @@ export function ProductForm({ product, notice = "" }: ProductFormProps) {
   const [isVisible, setIsVisible] = useState(product?.isVisible ?? true);
   const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
   const [isSoldOut, setIsSoldOut] = useState(product?.isSoldOut ?? false);
+  const [markedNew, setMarkedNew] = useState(product?.isNew ?? false);
 
   const [errors, setErrors] = useState<Partial<Record<ProductFormField, string>>>({});
   const [saving, setSaving] = useState(false);
@@ -89,6 +90,7 @@ export function ProductForm({ product, notice = "" }: ProductFormProps) {
     isVisible,
     isFeatured,
     isSoldOut,
+    markedNew,
     photos: pendingPhotos.map((photo) => `${photo.key}:${photo.altText}`),
   });
   const [initialSnapshot] = useState(formSnapshot);
@@ -177,6 +179,7 @@ export function ProductForm({ product, notice = "" }: ProductFormProps) {
           isVisible,
           isFeatured,
           isSoldOut,
+          isNew: markedNew,
         },
         product?.id,
       );
@@ -425,6 +428,7 @@ export function ProductForm({ product, notice = "" }: ProductFormProps) {
         <ToggleSwitch label="Visible in the shop" checked={isVisible} onChange={setIsVisible} />
         <ToggleSwitch label="Featured on the home page" checked={isFeatured} onChange={setIsFeatured} />
         <ToggleSwitch label="Sold out" checked={isSoldOut} onChange={setIsSoldOut} />
+        <ToggleSwitch label="Show “New” badge" checked={markedNew} onChange={setMarkedNew} />
       </section>
 
       {formError && (

@@ -95,6 +95,9 @@ function productDetailChanges(before: Values, after: Values, categoryNames: Map<
   if (before.is_featured !== after.is_featured) {
     parts.push(after.is_featured ? "featured on the home page" : "no longer featured");
   }
+  if (typeof before.is_new === "boolean" && typeof after.is_new === "boolean" && before.is_new !== after.is_new) {
+    parts.push(after.is_new ? "marked as new" : "no longer new");
+  }
   return parts;
 }
 

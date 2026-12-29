@@ -44,6 +44,7 @@ const summaryRowSchema = z.object({
   is_visible: z.boolean(),
   is_featured: z.boolean(),
   is_sold_out: z.boolean(),
+  is_new: z.boolean(),
   category: z.object({ name: z.string() }).nullable(),
   images: z.array(z.object({ storage_path: z.string(), sort_order: z.number().int() })),
 });
@@ -56,6 +57,7 @@ export type AdminProductSummary = {
   isVisible: boolean;
   isFeatured: boolean;
   isSoldOut: boolean;
+  isNew: boolean;
   categoryName: string | null;
   thumbnailUrl: string | null;
 };
@@ -68,7 +70,7 @@ export async function listAdminProducts(): Promise<AdminProductSummary[]> {
   const { data, error } = await getBrowserSupabase()
     .from("products")
     .select(
-      "id, name, slug, price_inr, is_visible, is_featured, is_sold_out, " +
+      "id, name, slug, price_inr, is_visible, is_featured, is_sold_out, is_new, " +
         "category:categories(name), images:product_images(storage_path, sort_order)",
     )
     .order("created_at", { ascending: false });
@@ -87,13 +89,14 @@ export async function listAdminProducts(): Promise<AdminProductSummary[]> {
         isVisible: row.is_visible,
         isFeatured: row.is_featured,
         isSoldOut: row.is_sold_out,
+        isNew: row.is_new,
         categoryName: row.category?.name ?? null,
         thumbnailUrl: firstImage ? publicImageUrl(firstImage.storage_path) : null,
       };
     });
 }
 
-export type ProductFlagColumn = "is_visible" | "is_featured" | "is_sold_out";
+export type ProductFlagColumn = "is_visible" | "is_featured" | "is_sold_out" | "is_new";
 
 export async function updateProductFlag(id: string, column: ProductFlagColumn, value: boolean): Promise<void> {
   const patch: Partial<Record<ProductFlagColumn, boolean>> = {};
@@ -114,6 +117,7 @@ const detailRowSchema = z.object({
   is_visible: z.boolean(),
   is_featured: z.boolean(),
   is_sold_out: z.boolean(),
+  is_new: z.boolean(),
   colors: z.array(z.object({ color_id: z.string() })),
   materials: z.array(z.object({ material_id: z.string() })),
 });
@@ -128,6 +132,7 @@ export type AdminProductDetail = {
   isVisible: boolean;
   isFeatured: boolean;
   isSoldOut: boolean;
+  isNew: boolean;
   colorIds: string[];
   materialIds: string[];
 };
@@ -136,7 +141,7 @@ export async function getAdminProduct(id: string): Promise<AdminProductDetail | 
   const { data, error } = await getBrowserSupabase()
     .from("products")
     .select(
-      "id, name, slug, description, price_inr, category_id, is_visible, is_featured, is_sold_out, " +
+      "id, name, slug, description, price_inr, category_id, is_visible, is_featured, is_sold_out, is_new, " +
         "colors:product_colors(color_id), materials:product_materials(material_id)",
     )
     .eq("id", id)
@@ -155,6 +160,7 @@ export async function getAdminProduct(id: string): Promise<AdminProductDetail | 
     isVisible: row.is_visible,
     isFeatured: row.is_featured,
     isSoldOut: row.is_sold_out,
+    isNew: row.is_new,
     colorIds: row.colors.map((c) => c.color_id),
     materialIds: row.materials.map((m) => m.material_id),
   };
@@ -214,6 +220,7 @@ export async function saveProduct(input: ProductInput, id?: string): Promise<{ i
     is_visible: input.isVisible,
     is_featured: input.isFeatured,
     is_sold_out: input.isSoldOut,
+    is_new: input.isNew,
   };
 
   let productId = id;
