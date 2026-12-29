@@ -11,7 +11,7 @@ import { HeartButton } from "@/components/shop/heart-button";
 import { MessageButton } from "@/components/shop/message-button";
 import { getProductBySlug, getProducts, type CatalogProduct } from "@/lib/catalog";
 import { formatPriceInr } from "@/lib/format";
-import { contactLink, site } from "@/lib/site";
+import { contactLink, shippingNote, site } from "@/lib/site";
 
 // Only real product slugs exist; anything else is a 404
 export const dynamicParams = false;
@@ -143,7 +143,9 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
                 <HeartButton productId={product.id} productName={product.name} className="mt-1 shrink-0 border border-border" />
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <p className="text-2xl">{price}</p>
+                <p className="text-2xl">
+                  {price} <span className="text-base text-fg-muted">{shippingNote.short}</span>
+                </p>
                 {product.isSoldOut && (
                   <span className="rounded-full bg-badge px-3 py-1 text-xs font-medium tracking-wide text-on-badge">
                     Sold out
@@ -151,6 +153,8 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
                 )}
               </div>
             </div>
+
+            <p className="-mt-3 text-sm text-fg-muted">{shippingNote.detail}</p>
 
             <span aria-hidden="true" className="h-px w-16 bg-accent-line" />
 
@@ -227,7 +231,7 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
           <div className="min-w-0">
             <p className="truncate font-display text-lg">{product.name}</p>
             <p className="text-sm text-fg-muted">
-              {price}
+ {shippingNote.short}
               {product.isSoldOut && " · Sold out"}
             </p>
           </div>
