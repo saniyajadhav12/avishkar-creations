@@ -18,14 +18,58 @@ export function isSortKey(value: string | null): value is SortKey {
   return value === "newest" || value === "price-asc" || value === "price-desc";
 }
 
+/** Price ranges offered in the filters (in rupees, inclusive). Adjust here as prices change. */
+export const priceRanges = [
+  { slug: "under-300", label: "Under ₹300", min: 0, max: 299 },
+  { slug: "300-500", label: "₹300–₹500", min: 300, max: 500 },
+  { slug: "500-1000", label: "₹500–₹1,000", min: 501, max: 1000 },
+  { slug: "above-1000", label: "Above ₹1,000", min: 1001, max: Number.POSITIVE_INFINITY },
+] as const;
+
+export type PriceRange = (typeof priceRanges)[number];
+
+export function findPriceRange(slug: string | null): PriceRange | null {
+  return priceRanges.find((range) => range.slug === slug) ?? null;
+}
+
+export function inPriceRange(priceInr: number, range: PriceRange): boolean {
+  return priceInr >= range.min && priceInr <= range.max;
+}
+
 export type ProductFilters = {
   category: string | null;
   colors: string[];
   materials: string[];
+  /** Free-text search; every word must match */
+  query?: string;
+  /** Slug of a price range from priceRanges */
+  price?: string | null;
 };
 
-/** Options within a group match with OR; groups combine with AND */
+/** Lowercase, without accents, so "Kundan" matches "kundan" */
+function normalize(text: string): string {
+  return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/** Every word of the search must appear in the name, description, category, colours, or materials */
+export function matchesQuery(product: CatalogProduct, query: string): boolean {
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const haystack = normalize(
+    [
+      product.name,
+      product.description,
+      product.category?.name ?? "",
+      ...product.colors.map((color) => color.name),
+      ...product.materials.map((material) => material.name),
+    ].join(" "),
+  );
+  return words.every((word) => haystack.includes(word));
+}
+
+/** Options within a group match with OR; groups (and search and price) combine with AND */
 export function filterProducts(products: CatalogProduct[], filters: ProductFilters): CatalogProduct[] {
+  const range = findPriceRange(filters.price ?? null);
   return products.filter((product) => {
     if (filters.category && product.category?.slug !== filters.category) return false;
     if (filters.colors.length > 0 && !product.colors.some((c) => filters.colors.includes(c.slug))) {
@@ -37,6 +81,8 @@ export function filterProducts(products: CatalogProduct[], filters: ProductFilte
     ) {
       return false;
     }
+    if (range && !inPriceRange(product.priceInr, range)) return false;
+    if (filters.query && !matchesQuery(product, filters.query)) return false;
     return true;
   });
 }
