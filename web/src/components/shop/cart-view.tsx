@@ -8,7 +8,7 @@ import { MessageButton } from "@/components/shop/message-button";
 import { keepOnly, MAX_QUANTITY, removeFromCart, setQuantity, useCart } from "@/lib/cart";
 import type { ClientProduct } from "@/lib/client-products";
 import { formatPriceInr } from "@/lib/format";
-import { site } from "@/lib/site";
+import { shippingNote, site } from "@/lib/site";
 
 const stepClass =
   "inline-flex size-11 items-center justify-center rounded-full border border-fg/20 text-lg hover:border-primary disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-line";
@@ -34,7 +34,8 @@ export function CartView({ products }: { products: ClientProduct[] }) {
         `• ${product.name} × ${item.quantity}: ${formatPriceInr(item.quantity * product.priceInr)}\n  ${site.url}/shop/${product.slug}/`,
     ),
     "",
-    `Total: ${formatPriceInr(total)}`,
+    `Total: ${formatPriceInr(total)} + shipping`,
+    "Shipping: to be confirmed",
     "",
     "Please let me know the next steps. Thank you!",
   ].join("\n");
@@ -135,10 +136,12 @@ export function CartView({ products }: { products: ClientProduct[] }) {
         <h2 className="text-2xl">Order summary</h2>
         <div className="flex items-baseline justify-between">
           <span className="text-fg-muted">Total</span>
-          <span className="text-2xl">{formatPriceInr(total)}</span>
+          <span className="text-2xl">
+            {formatPriceInr(total)} <span className="text-base text-fg-muted">{shippingNote.short}</span>
+          </span>
         </div>
         <p className="text-sm text-fg-muted">
-          Orders are confirmed on WhatsApp, where {site.founder} will share payment and delivery details.
+          {shippingNote.detail} {site.founder} will also share payment and delivery details.
         </p>
         {orderable.length > 0 ? (
           <>

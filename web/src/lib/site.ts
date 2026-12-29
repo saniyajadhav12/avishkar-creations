@@ -32,6 +32,12 @@ export const navLinks = [
 // Prefilled greeting for general (non-product) messages, so website enquiries are easy to recognise
 export const generalEnquiryMessage = "Hello! I found Avishkar Creations through your website and have a question.";
 
+// Shipping is quoted per order on WhatsApp (courier and cost depend on the customer's location)
+export const shippingNote = {
+  short: "+ shipping",
+  detail: "Shipping charges depend on your location and are confirmed on WhatsApp.",
+};
+
 /**
  * Where "message us" buttons point: WhatsApp once the number is set, her Instagram profile until then.
  * An optional prefilled message is only supported by WhatsApp.

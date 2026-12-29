@@ -245,6 +245,9 @@ export function ProductForm({ product, notice = "" }: ProductFormProps) {
             placeholder="1250"
             className={inputClass}
           />
+          <p className="text-xs text-fg-muted">
+            Customers see this price + shipping. You&apos;ll confirm the shipping cost with them on WhatsApp.
+          </p>
           {fieldError("price")}
         </div>
 
