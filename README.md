@@ -41,7 +41,7 @@ flowchart LR
 
   subgraph Cloudflare
     P[Pages<br/>static HTML + WebP images]
-    W[Worker<br/>POST /publish · DELETE /account<br/>twice-daily keep-alive cron]
+    W[Worker<br/>POST /publish · POST /suggest · DELETE /account<br/>twice-daily keep-alive cron]
     B[Pages build<br/>Next.js static export + sharp]
   end
 
@@ -112,6 +112,7 @@ flowchart LR
 
 **Admin (phone-first)**
 - Products: add, edit, hide, mark sold out or featured, with photo upload, reordering, and descriptions
+- AI-suggested product names and descriptions from the main photo (Workers AI vision model), always editable before saving
 - Categories, colours (with swatches), and materials
 - Exhibitions and contact-form enquiries (reply on WhatsApp in one tap), with an email alert for every new enquiry
 - Settings, a Publish button, and secure password reset with single-use, 1-hour links

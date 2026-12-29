@@ -2,11 +2,15 @@
  * Avishkar Creations Worker
  * - POST /publish: lets a signed-in admin trigger a Cloudflare Pages rebuild ("Publish changes").
  * - DELETE /account: lets a signed-in customer delete their own account (admin accounts excluded).
+ * - POST /suggest: lets a signed-in admin get an AI-suggested product name and description from a photo
+ *   (Workers AI vision model; nothing is saved).
  * - POST /enquiry-alert: called by a Supabase database webhook for each new contact-form enquiry;
  *   emails it to the business inbox through Resend. Protected by a shared secret, not by origin.
  * - Cron: a tiny Supabase query twice a day so the free project isn't paused for inactivity.
  * Secrets (deploy hook, Supabase secret key, Resend key, webhook secret) never reach the browser.
  */
+
+import { honestMetals } from "./honest-metals";
 
 interface Env {
   SUPABASE_URL: string;
@@ -17,6 +21,8 @@ interface Env {
   ALERT_EMAIL: string;
   /** Live site address, for links in emails */
   SITE_URL: string;
+  /** Workers AI binding (no key needed) */
+  AI: Ai;
   /** Secret: Cloudflare Pages deploy hook URL */
   DEPLOY_HOOK_URL: string;
   /** Secret: Supabase secret key, used only to delete a verified customer's account */
@@ -133,6 +139,161 @@ async function handleDeleteAccount(request: Request, env: Env, cors: Record<stri
   }
 
   return json({ status: "deleted" }, 200, cors);
+}
+
+// ---------- AI product suggestions ----------
+
+const VISION_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
+// About 1.5 MB of base64 text: far more than a 768px JPEG needs, so anything bigger is refused
+const MAX_IMAGE_CHARS = 1_500_000;
+
+// The shop's naming and writing style. Changing the naming pattern later is an edit here.
+const SUGGESTION_SYSTEM_PROMPT = `You write product listings for Avishkar Creations, a handmade jewellery business in Pune, India.
+Look at the photo of one piece and write a product name and a short description.
+
+Name rules:
+- At most 8 words, in Title Case.
+- Structure: [colour] [main bead or material] [type], then "with [main detail]" if there is a pendant, charm or stone worth naming, then "Set" at the very end if matching earrings are visible.
+- The type is one of: Necklace, Mangalsutra, Bracelet, Earrings, Pendant, Spectacle Chain. Use the seller category if given.
+- For a mangalsutra, name it by the pendant instead of the black beads, for example "Silver-tone Floral Pendant Mangalsutra Set" or "Pink and Green Stone Tanmani Mangalsutra".
+- Examples: "Black Crystal Necklace Set with Antique Gold Floral Discs", "Red Loreal Bead Cluster Necklace Set", "Brown Goldstone Square Bead Necklace Set".
+
+Description rules:
+- 2 to 3 short, plain sentences in British/Indian English spelling (colour, jewellery).
+- Describe what is actually visible: the beads (faceted, round, square), how many pendants or charms and their shape and pattern (filigree, floral, coin, drop), spacers, the clasp, and the earring style (drops, studs, jhumkas, hooks).
+- Count pendants and charms accurately. Call a pendant a coin only if it is a plain coin.
+- Do not use generic words such as elegant, exquisite, stunning, timeless, sophistication, exuding or perfect.
+
+Honesty rules:
+- Use the category, colours and materials the seller gives. Do not contradict them, and do not guess materials beyond them.
+- For metal, say "gold-tone", "antique gold-tone", "silver-tone" or "oxidised". Never say real gold or silver or golden metal, and never claim precious stones, real pearls, purity, weight or size.
+- Never mention the background, the fabric or leaves around the jewellery, the photo, any watermark, or the brand name.
+
+Reply with only a JSON object and nothing else: {"name": "...", "description": "..."}`;
+
+type SuggestRequest = { image: string; category: string; colours: string[]; materials: string[] };
+
+function cleanList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim().slice(0, 40))
+    .filter(Boolean)
+    .slice(0, 12);
+}
+
+function parseSuggestRequest(body: unknown): SuggestRequest | null {
+  if (typeof body !== "object" || body === null) return null;
+  const { image, category, colours, materials } = body as Record<string, unknown>;
+  if (typeof image !== "string" || !image.startsWith("data:image/jpeg;base64,") || image.length > MAX_IMAGE_CHARS) {
+    return null;
+  }
+  return {
+    image,
+    category: typeof category === "string" ? category.trim().slice(0, 40) : "",
+    colours: cleanList(colours),
+    materials: cleanList(materials),
+  };
+}
+
+/** Pulls {"name","description"} out of the model's reply, tolerating extra text around the JSON */
+function parseSuggestion(reply: string): { name: string; description: string } | null {
+  const start = reply.indexOf("{");
+  const end = reply.lastIndexOf("}");
+  if (start === -1 || end <= start) return null;
+  try {
+    const parsed = JSON.parse(reply.slice(start, end + 1)) as { name?: unknown; description?: unknown };
+    const name = typeof parsed.name === "string" ? parsed.name.replace(/\s+/g, " ").trim() : "";
+    const description = typeof parsed.description === "string" ? parsed.description.trim() : "";
+    if (name.length < 3 || name.length > 100 || description.length < 20 || description.length > 800) return null;
+    return { name: honestMetals(name), description: honestMetals(description) };
+  } catch {
+    return null;
+  }
+}
+
+type VisionRunner = { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+
+/** Runs the vision model; on first use, agrees to Meta's license (required once per account) and retries */
+async function runVision(env: Env, input: Record<string, unknown>): Promise<unknown> {
+  const ai = env.AI as unknown as VisionRunner;
+  try {
+    return await ai.run(VISION_MODEL, input);
+  } catch (error) {
+    if (String(error).toLowerCase().includes("agree")) {
+      await ai.run(VISION_MODEL, { prompt: "agree" });
+      return ai.run(VISION_MODEL, input);
+    }
+    throw error;
+  }
+}
+
+async function handleSuggest(request: Request, env: Env, cors: Record<string, string>): Promise<Response> {
+  const token = bearerToken(request);
+  if (!token) return json({ error: "Please sign in again." }, 401, cors);
+  if (!(await isAdmin(token, env))) return json({ error: "This account can't use suggestions." }, 403, cors);
+
+  const input = parseSuggestRequest(await request.json().catch(() => null));
+  if (!input) return json({ error: "Please add a photo first." }, 400, cors);
+
+  const details = [
+    input.category && `Category: ${input.category}`,
+    input.colours.length > 0 && `Colours: ${input.colours.join(", ")}`,
+    input.materials.length > 0 && `Materials: ${input.materials.join(", ")}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  try {
+    const result = (await runVision(env, {
+      messages: [
+        { role: "system", content: SUGGESTION_SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: `${details || "No details given."}\n\nWrite the listing for the piece in this photo.` },
+            { type: "image_url", image_url: { url: input.image } },
+          ],
+        },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          type: "object",
+          properties: { name: { type: "string" }, description: { type: "string" } },
+          required: ["name", "description"],
+        },
+      },
+      max_tokens: 400,
+      temperature: 0.3,
+    })) as { response?: unknown };
+
+    const raw = result.response;
+    const suggestion =
+      typeof raw === "string"
+        ? parseSuggestion(raw)
+        : raw !== null && typeof raw === "object"
+          ? parseSuggestion(JSON.stringify(raw))
+          : null;
+    if (!suggestion) {
+      console.error("Unexpected suggestion reply:", JSON.stringify(result).slice(0, 500));
+      return json({ error: "Couldn't create a suggestion. Please try again." }, 502, cors);
+    }
+    return json(suggestion, 200, cors);
+  } catch (error) {
+    console.error("Suggestion failed:", error);
+    const message = String(error);
+    const limitReached = /429|limit|neuron|capacity/i.test(message);
+    return json(
+      {
+        error: limitReached
+          ? "Suggestions are busy or have reached today's free limit. Please try again later."
+          : "Couldn't create a suggestion. Please try again.",
+      },
+      502,
+      cors,
+    );
+  }
 }
 
 // ---------- Enquiry email alerts ----------
@@ -296,6 +457,7 @@ async function keepAlive(env: Env): Promise<void> {
 const browserRoutes: Record<string, { method: string; handler: typeof handlePublish }> = {
   "/publish": { method: "POST", handler: handlePublish },
   "/account": { method: "DELETE", handler: handleDeleteAccount },
+  "/suggest": { method: "POST", handler: handleSuggest },
 };
 
 export default {

@@ -3,6 +3,7 @@
   "name": "avishkar-worker",
   "main": "src/index.ts",
   "compatibility_date": "2026-06-01",
+  "ai": { "binding": "AI" },
   "triggers": {
     // Keep-alive twice a day (UTC): 03:00 and 15:00 = 8:30 AM and 8:30 PM India time
     "crons": ["0 3 * * *", "0 15 * * *"]
