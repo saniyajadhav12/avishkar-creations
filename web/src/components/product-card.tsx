@@ -53,6 +53,11 @@ export function ProductCard({ product, sizes = defaultSizes, priority = false }:
             Sold out
           </span>
         )}
+        {product.isNew && !product.isSoldOut && (
+          <span className="pointer-events-none absolute bottom-4 left-4 rounded-full bg-primary px-3 py-1 text-xs font-medium tracking-wide text-on-primary">
+            New
+          </span>
+        )}
         <HeartButton productId={product.id} productName={product.name} className="absolute right-3 bottom-3" />
       </div>
 

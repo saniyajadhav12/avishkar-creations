@@ -9,6 +9,7 @@ import { buttonStyles } from "@/components/button-styles";
 import { AddToCartButton } from "@/components/shop/add-to-cart-button";
 import { HeartButton } from "@/components/shop/heart-button";
 import { MessageButton } from "@/components/shop/message-button";
+import { ShareButton } from "@/components/shop/share-button";
 import { getProductBySlug, getProducts, type CatalogProduct } from "@/lib/catalog";
 import { formatPriceInr } from "@/lib/format";
 import { contactLink, shippingNote, site } from "@/lib/site";
@@ -140,7 +141,10 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
               )}
               <div className="flex items-start justify-between gap-4">
                 <h1 className="text-4xl sm:text-5xl">{product.name}</h1>
-                <HeartButton productId={product.id} productName={product.name} className="mt-1 shrink-0 border border-border" />
+                <div className="mt-1 flex shrink-0 gap-2">
+                  <ShareButton productName={product.name} slug={product.slug} />
+                  <HeartButton productId={product.id} productName={product.name} className="border border-border" />
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-2xl">
@@ -149,6 +153,11 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
                 {product.isSoldOut && (
                   <span className="rounded-full bg-badge px-3 py-1 text-xs font-medium tracking-wide text-on-badge">
                     Sold out
+                  </span>
+                )}
+                {product.isNew && !product.isSoldOut && (
+                  <span className="rounded-full bg-primary px-3 py-1 text-xs font-medium tracking-wide text-on-primary">
+                    New
                   </span>
                 )}
               </div>

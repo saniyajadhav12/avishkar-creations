@@ -14,12 +14,13 @@ import {
 } from "@/lib/admin/products";
 import { formatPriceInr } from "@/lib/format";
 
-type FlagField = "isVisible" | "isFeatured" | "isSoldOut";
+type FlagField = "isVisible" | "isFeatured" | "isSoldOut" | "isNew";
 
 const flagColumns: Record<FlagField, ProductFlagColumn> = {
   isVisible: "is_visible",
   isFeatured: "is_featured",
   isSoldOut: "is_sold_out",
+  isNew: "is_new",
 };
 
 function withFlag(product: AdminProductSummary, field: FlagField, value: boolean): AdminProductSummary {
@@ -172,6 +173,7 @@ function ProductsList() {
                   {!product.isVisible && <Badge>Hidden</Badge>}
                   {product.isSoldOut && <Badge tone="badge">Sold out</Badge>}
                   {product.isFeatured && <Badge tone="primary">Featured</Badge>}
+                  {product.isNew && <Badge>New</Badge>}
                 </span>
               </span>
             </Link>
@@ -179,6 +181,7 @@ function ProductsList() {
               <ToggleSwitch label="Visible" checked={product.isVisible} onChange={(v) => toggleFlag(product.id, "isVisible", v)} />
               <ToggleSwitch label="Sold out" checked={product.isSoldOut} onChange={(v) => toggleFlag(product.id, "isSoldOut", v)} />
               <ToggleSwitch label="Featured" checked={product.isFeatured} onChange={(v) => toggleFlag(product.id, "isFeatured", v)} />
+              <ToggleSwitch label="New" checked={product.isNew} onChange={(v) => toggleFlag(product.id, "isNew", v)} />
             </div>
           </li>
         ))}

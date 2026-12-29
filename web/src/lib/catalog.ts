@@ -41,6 +41,7 @@ const productRowSchema = z.object({
   price_inr: z.number().int(),
   is_featured: z.boolean(),
   is_sold_out: z.boolean(),
+  is_new: z.boolean(),
   created_at: z.string(),
   category: z.object({ id: z.string(), name: z.string(), slug: z.string() }).nullable(),
   images: z.array(z.object({ id: z.string(), alt_text: z.string(), sort_order: z.number().int() })),
@@ -90,6 +91,7 @@ export type CatalogProduct = {
   priceInr: number;
   isFeatured: boolean;
   isSoldOut: boolean;
+  isNew: boolean;
   createdAt: string;
   category: { id: string; name: string; slug: string } | null;
   colors: { id: string; name: string; slug: string; hex: string }[];
@@ -166,7 +168,7 @@ async function loadProducts(): Promise<CatalogProduct[]> {
     db()
       .from("products")
       .select(
-        "id, name, slug, description, price_inr, is_featured, is_sold_out, created_at, " +
+        "id, name, slug, description, price_inr, is_featured, is_sold_out, is_new, created_at, " +
           "category:categories(id, name, slug), " +
           "images:product_images(id, alt_text, sort_order), " +
           "colors:product_colors(color:colors(id, name, slug, hex, sort_order)), " +
@@ -188,6 +190,7 @@ async function loadProducts(): Promise<CatalogProduct[]> {
       priceInr: row.price_inr,
       isFeatured: row.is_featured,
       isSoldOut: row.is_sold_out,
+      isNew: row.is_new,
       createdAt: row.created_at,
       category: row.category,
       colors: row.colors
