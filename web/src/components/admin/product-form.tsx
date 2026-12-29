@@ -9,7 +9,9 @@ import { cardClass, errorClass, inputClass, labelClass } from "@/components/admi
 import { PendingPhotos, type PendingPhoto } from "@/components/admin/pending-photos";
 import { ToggleSwitch } from "@/components/admin/toggle-switch";
 import { buttonStyles } from "@/components/button-styles";
-import { uploadProductImage } from "@/lib/admin/product-images";
+import { listProductImages, uploadProductImage } from "@/lib/admin/product-images";
+import { suggestListing } from "@/lib/admin/suggest";
+import { useUnsavedChangesWarning } from "@/lib/admin/use-unsaved-changes";
 import { productFormSchema, type ProductFormField } from "@/lib/admin/product-schema";
 import {
   deleteProduct,
@@ -72,6 +74,25 @@ export function ProductForm({ product, notice = "" }: ProductFormProps) {
   const [progress, setProgress] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestError, setSuggestError] = useState("");
+
+  // Unsaved-changes warning: compare everything editable with how the form looked when it opened
+  const formSnapshot = JSON.stringify({
+    name,
+    slug,
+    description,
+    price,
+    categoryId,
+    colorIds,
+    materialIds,
+    isVisible,
+    isFeatured,
+    isSoldOut,
+    photos: pendingPhotos.map((photo) => `${photo.key}:${photo.altText}`),
+  });
+  const [initialSnapshot] = useState(formSnapshot);
+  useUnsavedChangesWarning(!saving && !deleting && formSnapshot !== initialSnapshot);
 
   useEffect(() => {
     loadProductOptions()
@@ -83,6 +104,44 @@ export function ProductForm({ product, notice = "" }: ProductFormProps) {
     setName(value);
     // The web address follows the name until it's edited by hand
     if (!slugEdited) setSlug(slugify(value));
+  }
+
+  /** Fills the name and description from the main photo (AI suggestion; nothing is saved until Save) */
+  async function handleSuggest() {
+    setSuggestError("");
+    let photo: Blob | null = pendingPhotos[0]?.file ?? null;
+    if (!photo && product) {
+      try {
+        const [first] = await listProductImages(product.id);
+        if (first) photo = await (await fetch(first.url)).blob();
+      } catch {
+        photo = null;
+      }
+    }
+    if (!photo) {
+      setSuggestError("Add a photo first, then tap Suggest.");
+      return;
+    }
+    if ((name.trim() || description.trim()) && !window.confirm("Replace the current name and description with a suggestion?")) {
+      return;
+    }
+
+    setSuggesting(true);
+    try {
+      const suggestion = await suggestListing({
+        photo,
+        category: options?.categories.find((category) => category.id === categoryId)?.name ?? "",
+        colours: options?.colors.filter((color) => colorIds.includes(color.id)).map((color) => color.name) ?? [],
+        materials:
+          options?.materials.filter((material) => materialIds.includes(material.id)).map((material) => material.name) ?? [],
+      });
+      handleNameChange(suggestion.name);
+      setDescription(suggestion.description);
+    } catch (error) {
+      setSuggestError(error instanceof Error ? error.message : "Couldn't create a suggestion. Please try again.");
+    } finally {
+      setSuggesting(false);
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -197,6 +256,26 @@ export function ProductForm({ product, notice = "" }: ProductFormProps) {
 
       <section className={`${cardClass} flex flex-col gap-5`}>
         <h2 className="text-2xl">Details</h2>
+
+        <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border p-4">
+          <button
+            type="button"
+            onClick={handleSuggest}
+            disabled={suggesting || saving}
+            className={`${buttonStyles.secondary} self-start disabled:opacity-60`}
+          >
+            {suggesting ? "Suggesting…" : "✨ Suggest name & description"}
+          </button>
+          <p className="text-xs text-fg-muted">
+            Uses the main photo, plus the category, colours, and materials you choose below. Check the suggestion
+            before saving; you can edit anything.
+          </p>
+          {suggestError && (
+            <p role="alert" className={errorClass}>
+              {suggestError}
+            </p>
+          )}
+        </div>
 
         <div className="flex flex-col gap-2">
           <label htmlFor="product-name" className={labelClass}>
