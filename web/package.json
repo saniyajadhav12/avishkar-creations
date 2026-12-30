@@ -11,7 +11,8 @@
     "images": "node --env-file-if-exists=.env.local --experimental-strip-types --disable-warning=ExperimentalWarning scripts/prepare-images.mts",
     "prebuild": "npm run images && npm run redirects",
     "predev": "npm run images",
-    "redirects": "node --env-file-if-exists=.env.local --experimental-strip-types --disable-warning=ExperimentalWarning scripts/prepare-redirects.mts"
+    "redirects": "node --env-file-if-exists=.env.local --experimental-strip-types --disable-warning=ExperimentalWarning scripts/prepare-redirects.mts",
+    "icons:pwa": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/generate-pwa-icons.mts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

@@ -45,6 +45,9 @@ export const metadata: Metadata = {
     images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: `${site.name} logo` }],
   },
   twitter: { card: "summary_large_image" },
+  // Installable app (Add to Home Screen); the admin layout points to its own manifest
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Avishkar", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
