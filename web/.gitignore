@@ -47,3 +47,4 @@ next-env.d.ts
 /.generated/
 /public/product-images/
 /public/og-image.jpg
+/public/_redirects
