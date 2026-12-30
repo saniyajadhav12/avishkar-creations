@@ -312,6 +312,11 @@ export function ProductForm({ product, notice = "" }: ProductFormProps) {
             className={inputClass}
           />
           <p className="text-xs text-fg-muted">The page will be at /shop/{slug || "…"}</p>
+          {product && slug !== product.slug ? (
+            <p className="text-xs text-fg-muted">
+              Links already shared with the old address (/shop/{product.slug}) will still work after you publish.
+            </p>
+          ) : null}
           {fieldError("slug")}
         </div>
 
