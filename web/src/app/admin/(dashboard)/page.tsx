@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useAdminSession } from "@/components/admin/admin-session";
+import { InstallTip } from "@/components/admin/install-tip";
 import { PublishButton } from "@/components/admin/publish-button";
 
 const sections = [
@@ -24,6 +25,8 @@ export default function AdminHomePage() {
       </div>
 
       <PublishButton />
+
+      <InstallTip />
 
       <ul className="grid gap-4 sm:grid-cols-2">
         {sections.map((section) => (
