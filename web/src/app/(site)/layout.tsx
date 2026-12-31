@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Analytics } from "@/components/analytics";
 import { CustomerSessionProvider } from "@/components/auth/customer-session";
 import { Footer } from "@/components/footer";
 import { Header, type MenuCategory } from "@/components/header";
@@ -16,6 +17,7 @@ async function getMenuCategories(): Promise<MenuCategory[]> {
 
 // Storefront chrome: skip link, header, main content, and footer, plus the shared customer login
 // state and wishlist. "(site)" is a route group, so it doesn't appear in URLs (/shop stays /shop).
+// Visit statistics load here only, so admin pages are never counted.
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const menuCategories = await getMenuCategories();
 
@@ -33,6 +35,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
           {children}
         </main>
         <Footer />
+        <Analytics />
       </WishlistProvider>
     </CustomerSessionProvider>
   );

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const CONTACT_EMAIL = "avishkarcreations.site@gmail.com";
-const LAST_UPDATED = "23 November 2026";
+const LAST_UPDATED = "30 December 2026";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -45,6 +45,11 @@ export default function PrivacyPage() {
             <strong>Contact form messages:</strong> your name, phone number or email, and your message.
           </li>
           <li>
+            <strong>Anonymous visit statistics:</strong> which pages are viewed, the website that sent you there (for
+            example Instagram), and your general country and type of device. This uses Cloudflare Web Analytics, which
+            doesn&apos;t use cookies and doesn&apos;t identify you.
+          </li>
+          <li>
             <strong>Stored only in your browser:</strong> your cart and your light/dark theme choice. These stay on
             your device and are not sent to us.
           </li>
@@ -60,6 +65,7 @@ export default function PrivacyPage() {
           <li>To create and manage your account, and to save your wishlist.</li>
           <li>To reply to your messages and enquiries.</li>
           <li>To send account emails, such as confirming your email address or resetting your password.</li>
+          <li>To understand which pieces and pages visitors find most useful, using anonymous visit statistics.</li>
         </ul>
         <p>
           When you order or ask about a piece on WhatsApp or Instagram, your conversation happens on those services
@@ -74,11 +80,15 @@ export default function PrivacyPage() {
             <strong>Supabase:</strong> stores account details, wishlists, and messages, on servers in Mumbai, India.
           </li>
           <li>
-            <strong>Cloudflare:</strong> hosts and delivers the website.
+            <strong>Cloudflare:</strong> hosts and delivers the website, and provides the anonymous visit statistics.
           </li>
           <li>
             <strong>Google:</strong> provides &quot;Continue with Google&quot; sign-in (if you choose it) and sends our
             account emails through Gmail.
+          </li>
+          <li>
+            <strong>Resend:</strong> delivers an email alert to us when you send a contact form message, so we can
+            reply quickly.
           </li>
         </ul>
         <p>We don&apos;t sell, rent, or share your information with anyone else for marketing.</p>
